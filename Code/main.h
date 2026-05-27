@@ -1,6 +1,6 @@
 /**
  * @file    main.h
- * @author  faded_lov
+ * @author  faded_lov (1524547645@qq.com)
  * @brief   主程序头文件 - 包含全局宏定义、结构体、IO配置和函数声明
  * @version 0.1
  * @date    2026-05-26
@@ -14,6 +14,8 @@
 
 #include "./Public/CH552.H"
 #include "./Public/DEBUG.H"
+
+#include "./WS2812/ws2812b.h"
 
 /* ======================= 任务调度器 ======================= */
 /**

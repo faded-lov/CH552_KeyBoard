@@ -1,6 +1,6 @@
 /**
  * @file    main.c
- * @author  faded_lov
+ * @author  faded_lov (1524547645@qq.com)
  * @brief   主程序源文件
  * @version 0.1
  * @date    2026-05-26
@@ -12,21 +12,25 @@
 #include "main.h"
 
 /* ======================= 任务调度表 ======================= */
-#define TASK_NUM (3) // 任务数量
+#define TASK_NUM (4) // 任务数量
 
 static void task_key(void);
 static void task_rgb(void);
 static void task_wdg(void);
+static void task_temp(void);
 
+// clang-format off
 /**
  * @brief 系统任务调度表
  */
 static task_t tasks_list[TASK_NUM] = {
     /* 任务函数,     任务周期, 任务使能, 上次运行时间 */
-    {task_key,      100 ,       1,          0},
-    {task_rgb,      1000,       1,          0},
-    {task_wdg,      500 ,       1,          0},
+    {task_key,       10,        1,          0},
+    {task_rgb,       50,        1,          0},
+    {task_wdg,       50,        1,          0},
+    {task_temp,      1000,      1,          0},
 };
+// clang-format on
 
 /**
  * @brief 按键处理任务
@@ -40,6 +44,8 @@ static void task_key(void)
  */
 static void task_rgb(void)
 {
+    ws2812_tick_all();
+    ws2812_send_all();
 }
 
 /**
@@ -48,6 +54,17 @@ static void task_rgb(void)
 static void task_wdg(void)
 {
     CH552WDTFeed(0);
+}
+
+/**
+ * @brief 
+ */
+static void task_temp(void)
+{
+    Color_t temp_color;
+
+    temp_color = color_rand();
+    ws2812_set_fade(5, temp_color.r, 10, 0);
 }
 
 /* ======================= 伪线程调度器 ======================= */
@@ -101,13 +118,35 @@ static void task_off(unsigned char id)
 /**
  * @brief 系统初始化函数
  */
-void System_Init(void)
+void system_init(void)
 {
+    UINT8 led_idx;
+    HSV_t hsv;
+
     CfgFsys();     // CH552时钟选择24M配置
     mDelaymS(100); // 修改主频等待内部晶振稳定,必加
     // USBDeviceInit();    // USB设备模式初始化
     EA = 1; // 允许单片机中断
     PCON = 1;
+
+    ws2812_init();
+    rgb_srand(0x1234);
+
+    for (led_idx = 0; led_idx < WS2812_LED_COUNT; led_idx++)
+    {
+        // ws2812_set_color(led_idx, hsv2rgb((led_idx * 20) % 255, 255, 100));
+        // ws2812_set_rainbow(led_idx, led_idx * 20);
+    }
+    hsv.hue = 0;   hsv.sat = 255; hsv.val = 255;
+    ws2812_set_rainbow(0, hsv, 10);
+    hsv.hue = 100; hsv.sat = 255; hsv.val = 255;
+    ws2812_set_blink(1, hsv, 100, 50);
+    hsv.hue = 200; hsv.sat = 255; hsv.val = 255;
+    ws2812_set_breath(2, hsv, 100);
+    hsv.hue = 50;  hsv.sat = 10;  hsv.val = 255;
+    ws2812_set_fade(3, hsv, 100);
+    hsv.hue = 250; hsv.sat = 10;  hsv.val = 255;
+    ws2812_set_fade_in_out(4, hsv, 100);
 
     CH554WDTModeSelect(1); // 看门狗模式选择
 }
@@ -117,7 +156,7 @@ void System_Init(void)
  */
 void main(void)
 {
-    System_Init();
+    system_init();
 
     while (1)
     {

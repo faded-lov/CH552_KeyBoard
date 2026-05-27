@@ -387,11 +387,6 @@
           <GroupName>Code</GroupName>
           <Files>
             <File>
-              <FileName>hsv2rgb.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Code\hsv2rgb.c</FilePath>
-            </File>
-            <File>
               <FileName>main.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Code\main.c</FilePath>
@@ -405,6 +400,21 @@
               <FileName>key.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Code\Key\key.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>WS2812</GroupName>
+          <Files>
+            <File>
+              <FileName>rgb.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Code\WS2812\rgb.c</FilePath>
+            </File>
+            <File>
+              <FileName>ws2812b.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Code\WS2812\ws2812b.c</FilePath>
             </File>
           </Files>
         </Group>
