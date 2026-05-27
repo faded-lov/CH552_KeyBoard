@@ -17,6 +17,13 @@
 #include "Public/CH552.H"
 
 /* ======================= RGB LED 状态定义 ======================= */
+
+/**
+ * @brief 亮度变化方向
+ */
+#define DIR_UP      0   /**< 方向：增亮 */
+#define DIR_DOWN    1   /**< 方向：减暗 */
+
 /**
  * @brief RGB 颜色结构体
  * @note 用于表示 LED 的颜色值，每个分量范围 0-255
@@ -43,7 +50,7 @@ typedef struct {
 typedef enum {
     RGB_STATE_IDLE = 0,    /**< 空闲状态 */
     RGB_STATE_DELAY,       /**< 延迟状态 */
-    RGB_STATE_FADE,        /**< 渐变状态（来回循环） */
+    RGB_STATE_FADE_TO,     /**< 颜色渐变（从当前色过渡到目标色） */
     RGB_STATE_FADE_IN_OUT, /**< 渐入→渐出（一次性） */
     RGB_STATE_BREATH,      /**< 呼吸灯状态（连续渐亮渐灭） */
     RGB_STATE_BLINK,       /**< 闪烁状态 */
@@ -56,15 +63,17 @@ typedef enum {
  *       hsv          - 目标 HSV 颜色规格 (色相/饱和度/亮度)
  *       color_step.r - 亮度步进值（每 tick 增减量）
  *       color_step.g - 闪烁半周期 / 彩虹步进
- *       delay_color.r - 当前亮度 (0-255)
- *       delay_color.g - 方向 (0=增，1=减)
+ *       brightness    - 当前亮度 (0-255)
+ *       direction    - 亮度变化方向 (DIR_UP=增亮, DIR_DOWN=减暗)
  */
 typedef struct {
     Color_t color_curr;     /**< 当前颜色（实时输出） */
     Color_t color_step;     /**< 亮度步进 / 其他步进参数 */
-    Color_t delay_color;    /**< 当前亮度 / 方向 */
+    Color_t from_color;     /**< FADE_TO 起始颜色 */
     HSV_t   hsv;            /**< 目标 HSV 颜色规格 */
     RGB_State_t state;      /**< 当前状态 */
+    UINT8 brightness;       /**< 当前亮度 / FADE_TO 进度 (0-255) */
+    UINT8 direction;        /**< 亮度变化方向 (DIR_UP/DIR_DOWN) */
 
     UINT16 pre_delay;       /**< 状态预延时（tick 数，等待后执行状态切换） */
     UINT16 count;           /**< 调用计数 */
@@ -89,7 +98,7 @@ void rgb_tick(RGB_t* rgb);
 void rgb_set_color(RGB_t* rgb, Color_t color);
 void rgb_set_idle(RGB_t* rgb);
 void rgb_set_delay(RGB_t* rgb, HSV_t hsv, UINT16 delay);
-void rgb_set_fade(RGB_t* rgb, HSV_t hsv, UINT16 delay);
+void rgb_set_fade_to(RGB_t* rgb, HSV_t hsv, UINT16 delay);
 void rgb_set_fade_in_out(RGB_t* rgb, HSV_t hsv, UINT16 delay);
 void rgb_set_breath(RGB_t* rgb, HSV_t hsv, UINT16 delay);
 void rgb_set_blink(RGB_t* rgb, HSV_t hsv, UINT16 delay, UINT16 half_period);

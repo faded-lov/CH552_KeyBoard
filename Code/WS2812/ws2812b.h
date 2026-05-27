@@ -51,7 +51,7 @@ void ws2812_send_all(void);
 void ws2812_set_color(UINT8 idx, Color_t color);
 void ws2812_set_idle(UINT8 idx);
 void ws2812_set_delay(UINT8 idx, HSV_t hsv, UINT16 delay);
-void ws2812_set_fade(UINT8 idx, HSV_t hsv, UINT16 delay);
+void ws2812_set_fade_to(UINT8 idx, HSV_t hsv, UINT16 delay);
 void ws2812_set_fade_in_out(UINT8 idx, HSV_t hsv, UINT16 delay);
 void ws2812_set_breath(UINT8 idx, HSV_t hsv, UINT16 delay);
 void ws2812_set_blink(UINT8 idx, HSV_t hsv, UINT16 delay, UINT16 half_period);

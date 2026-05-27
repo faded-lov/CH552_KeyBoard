@@ -98,12 +98,14 @@ RGB_t* rgb_create(void)
     if (rgb)
     {
         color_set(&rgb->color_curr, 0, 0, 0);
-        color_set(&rgb->color_step, 4, 255, 0);
-        color_set(&rgb->delay_color, 0, 0, 0);
-        rgb->hsv.h = 0;
-        rgb->hsv.s = 255;
+        color_set(&rgb->color_step, 2, 255, 0);
+        color_set(&rgb->from_color, 0, 0, 0);
+        rgb->hsv.hue = 0;
+        rgb->hsv.sat = 255;
         rgb->hsv.val = 255;
         rgb->state = RGB_STATE_IDLE;
+        rgb->brightness = 0;
+        rgb->direction = DIR_UP;
         rgb->pre_delay = 0;
         rgb->count = 0;
     }
@@ -119,28 +121,37 @@ void rgb_destroy(RGB_t* rgb)
 /* ======================= RGB 状态处理 ======================= */
 
 /*
- * 步进亮度：根据方向（delay_color.g）每 tick 增加或减少 color_step.r
- * 方向为 0 时增亮，到 255 后改为 1；
- * 方向为 1 时减暗，到 0 后不翻转（由各状态自行控制翻转时机）
+ * 步进亮度：根据 direction 每 tick 增加或减少 color_step.r
+ * DIR_UP 时增亮，到 255 后改为 DIR_DOWN；
+ * DIR_DOWN 时减暗，到 0 后不翻转（由各状态自行控制翻转时机）
  */
-static UINT8 step_brightness(RGB_t* rgb, UINT8 brightness)
+static void step_brightness(RGB_t* rgb)
 {
     UINT8 step = rgb->color_step.r;
+    UINT8 brightness = rgb->brightness;
 
-    if (rgb->delay_color.g == 0) {
-        brightness += step;
-        if (brightness >= 255) {
-            brightness = 255;
-            rgb->delay_color.g = 1;
+    if (rgb->direction == DIR_UP) {
+        if (brightness > (UINT8)(255 - step)) {
+            rgb->brightness = 255;
+            rgb->direction = DIR_DOWN;
+        } else {
+            rgb->brightness = brightness + step;
         }
     } else {
         if (brightness < step) {
-            brightness = 0;
+            rgb->brightness = 0;
         } else {
-            brightness -= step;
+            rgb->brightness = brightness - step;
         }
     }
-    return brightness;
+}
+
+/*
+ * 线性插值: from + (to - from) * t / 255
+ */
+static UINT8 interpolate(UINT8 from, UINT8 to, UINT8 t)
+{
+    return from + (UINT8)((UINT16)(to - from) * t / 255);
 }
 
 /*
@@ -151,7 +162,7 @@ static UINT8 step_brightness(RGB_t* rgb, UINT8 brightness)
 void rgb_tick(RGB_t* rgb)
 {
     UINT16 elapsed;
-    UINT8 brightness;
+    Color_t target;
 
     rgb->count++;
 
@@ -168,28 +179,31 @@ void rgb_tick(RGB_t* rgb)
 
         case RGB_STATE_DELAY:
             /* 延迟一次：延时结束后直接输出目标 HSV 颜色，切回 IDLE */
-            rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, rgb->hsv.val);
+            rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->hsv.val);
             rgb->state = RGB_STATE_IDLE;
             break;
 
-        case RGB_STATE_FADE:
-            /* 循环渐变：亮度按 step_brightness 在 0↔255 间来回，
-               当亮度回到 0 时将方向重置为增亮，形成无限循环 */
-            brightness = step_brightness(rgb, rgb->delay_color.r);
-            rgb->delay_color.r = brightness;
-            rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, brightness);
-            if (brightness == 0) {
-                rgb->delay_color.g = 0;
+        case RGB_STATE_FADE_TO:
+            /* 颜色渐变：从 from_color 过渡到目标 hsv 颜色，
+               亮度作为进度 (0→255)，完成后切回 IDLE */
+            step_brightness(rgb);
+            {
+                target = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->hsv.val);
+                rgb->color_curr.r = interpolate(rgb->from_color.r, target.r, rgb->brightness);
+                rgb->color_curr.g = interpolate(rgb->from_color.g, target.g, rgb->brightness);
+                rgb->color_curr.b = interpolate(rgb->from_color.b, target.b, rgb->brightness);
+            }
+            if (rgb->brightness >= 255) {
+                rgb->state = RGB_STATE_IDLE;
             }
             break;
 
         case RGB_STATE_FADE_IN_OUT:
             /* 单次渐入→渐出：亮度从 0→255→0，完成后切回 IDLE
-               当亮度=0 且方向为减暗(delay_color.g=1)时结束 */
-            brightness = step_brightness(rgb, rgb->delay_color.r);
-            rgb->delay_color.r = brightness;
-            rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, brightness);
-            if (brightness == 0 && rgb->delay_color.g == 1) {
+               当亮度=0 且方向为减暗(direction=DIR_DOWN)时结束 */
+            step_brightness(rgb);
+            rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->brightness);
+            if (rgb->brightness == 0 && rgb->direction == DIR_DOWN) {
                 rgb->state = RGB_STATE_IDLE;
             }
             break;
@@ -197,11 +211,10 @@ void rgb_tick(RGB_t* rgb)
         case RGB_STATE_BREATH:
             /* 呼吸灯：与 FADE 相同逻辑，亮度在 0↔255 间循环，
                不同在于语义上为"呼吸"（较慢的步进值） */
-            brightness = step_brightness(rgb, rgb->delay_color.r);
-            rgb->delay_color.r = brightness;
-            rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, brightness);
-            if (brightness == 0) {
-                rgb->delay_color.g = 0;
+            step_brightness(rgb);
+            rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->brightness);
+            if (rgb->brightness == 0) {
+                rgb->direction = DIR_UP;
             }
             break;
 
@@ -210,17 +223,17 @@ void rgb_tick(RGB_t* rgb)
                elapsed / half_period 的奇偶决定亮灭 */
             elapsed = rgb->count - rgb->pre_delay - 1;
             if ((elapsed / rgb->color_step.r) & 1) {
-                rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, 0);
+                rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, 0);
             } else {
-                rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, 255);
+                rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, 255);
             }
             break;
 
         case RGB_STATE_RAINBOW:
             /* 彩虹：每 tick 色相递增 color_step.r，色相循环 0→255 溢出后回到 0，
                配合饱和度/亮度固定，产生循环变色效果 */
-            rgb->hsv.h += rgb->color_step.r;
-            rgb->color_curr = hsv2rgb(rgb->hsv.h, rgb->hsv.s, rgb->hsv.val);
+            rgb->hsv.hue += rgb->color_step.r;
+            rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->hsv.val);
             break;
     }
 }
@@ -253,24 +266,25 @@ void rgb_set_delay(RGB_t* rgb, HSV_t hsv, UINT16 delay)
     rgb->state = RGB_STATE_DELAY;
 }
 
-/* 循环渐变：亮度从 0 开始，按步进在 0↔255 之间循环，
-   初始化亮度=0，方向=增亮 */
-void rgb_set_fade(RGB_t* rgb, HSV_t hsv, UINT16 delay)
+/* 颜色渐变：从当前 color_curr 过渡到目标 hsv 颜色，
+   进度从 0→255，完成后自动切回 IDLE */
+void rgb_set_fade_to(RGB_t* rgb, HSV_t hsv, UINT16 delay)
 {
+    color_cpy(&rgb->from_color, rgb->color_curr);
     rgb->hsv = hsv;
-    rgb->delay_color.r = 0;
-    rgb->delay_color.g = 0;
+    rgb->brightness = 0;
+    rgb->direction = DIR_UP;
     rgb->pre_delay = delay;
     rgb->count = 0;
-    rgb->state = RGB_STATE_FADE;
+    rgb->state = RGB_STATE_FADE_TO;
 }
 
 /* 单次渐入渐出：亮度从 0→255→0 后停止，delay 为预延时 */
 void rgb_set_fade_in_out(RGB_t* rgb, HSV_t hsv, UINT16 delay)
 {
     rgb->hsv = hsv;
-    rgb->delay_color.r = 0;
-    rgb->delay_color.g = 0;
+    rgb->brightness = 0;
+    rgb->direction = DIR_UP;
     rgb->pre_delay = delay;
     rgb->count = 0;
     rgb->state = RGB_STATE_FADE_IN_OUT;
@@ -280,8 +294,8 @@ void rgb_set_fade_in_out(RGB_t* rgb, HSV_t hsv, UINT16 delay)
 void rgb_set_breath(RGB_t* rgb, HSV_t hsv, UINT16 delay)
 {
     rgb->hsv = hsv;
-    rgb->delay_color.r = 0;
-    rgb->delay_color.g = 0;
+    rgb->brightness = 0;
+    rgb->direction = DIR_UP;
     rgb->pre_delay = delay;
     rgb->count = 0;
     rgb->state = RGB_STATE_BREATH;
@@ -298,12 +312,12 @@ void rgb_set_blink(RGB_t* rgb, HSV_t hsv, UINT16 delay, UINT16 half_period)
     rgb->state = RGB_STATE_BLINK;
 }
 
-/* 彩虹：色相从 hsv.h 起步，每 tick 递增 4（可通过 color_step.r 调速），
+/* 彩虹：色相从 hsv.hue 起步，每 tick 递增 4（可通过 color_step.r 调速），
    delay 为预延时 */
 void rgb_set_rainbow(RGB_t* rgb, HSV_t hsv, UINT16 delay)
 {
     rgb->hsv = hsv;
-    rgb->color_step.r = 4;
+    rgb->color_step.r = 2;
     rgb->pre_delay = delay;
     rgb->count = 0;
     rgb->state = RGB_STATE_RAINBOW;

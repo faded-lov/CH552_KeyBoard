@@ -324,7 +324,7 @@
               <MiscControls>--C99</MiscControls>
               <Define></Define>
               <Undefine></Undefine>
-              <IncludePath>.\Code;.\Code\Public</IncludePath>
+              <IncludePath>.\Code;.\Code\Public;.\Code\USB_Device</IncludePath>
             </VariousControls>
           </C51>
           <Ax51>
@@ -415,6 +415,21 @@
               <FileName>ws2812b.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Code\WS2812\ws2812b.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>USB_Device</GroupName>
+          <Files>
+            <File>
+              <FileName>usb_descriptor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Code\USB_Device\usb_descriptor.c</FilePath>
+            </File>
+            <File>
+              <FileName>usb_core.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Code\USB_Device\usb_core.c</FilePath>
             </File>
           </Files>
         </Group>

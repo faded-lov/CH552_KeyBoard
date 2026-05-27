@@ -26,7 +26,7 @@ static void task_temp(void);
 static task_t tasks_list[TASK_NUM] = {
     /* 任务函数,     任务周期, 任务使能, 上次运行时间 */
     {task_key,       10,        1,          0},
-    {task_rgb,       50,        1,          0},
+    {task_rgb,       20,        1,          0},
     {task_wdg,       50,        1,          0},
     {task_temp,      1000,      1,          0},
 };
@@ -61,10 +61,18 @@ static void task_wdg(void)
  */
 static void task_temp(void)
 {
-    Color_t temp_color;
+    HSV_t hsv_temp;
 
-    temp_color = color_rand();
-    ws2812_set_fade(5, temp_color.r, 10, 0);
+    hsv_temp.hue = (UINT8)rand();
+    hsv_temp.sat = 255;
+    hsv_temp.val = 50;
+    ws2812_set_fade_to(5, hsv_temp, 0);
+
+    if (Ready)
+    {
+        ws2812_set_fade_to(6, hsv_temp, 0);
+    }
+    
 }
 
 /* ======================= 伪线程调度器 ======================= */
@@ -125,7 +133,7 @@ void system_init(void)
 
     CfgFsys();     // CH552时钟选择24M配置
     mDelaymS(100); // 修改主频等待内部晶振稳定,必加
-    // USBDeviceInit();    // USB设备模式初始化
+    drv_usb_init();    // USB 设备模式初始化
     EA = 1; // 允许单片机中断
     PCON = 1;
 
@@ -137,16 +145,16 @@ void system_init(void)
         // ws2812_set_color(led_idx, hsv2rgb((led_idx * 20) % 255, 255, 100));
         // ws2812_set_rainbow(led_idx, led_idx * 20);
     }
-    hsv.hue = 0;   hsv.sat = 255; hsv.val = 255;
+    hsv.hue = 0;   hsv.sat = 255; hsv.val = 100;
     ws2812_set_rainbow(0, hsv, 10);
-    hsv.hue = 100; hsv.sat = 255; hsv.val = 255;
-    ws2812_set_blink(1, hsv, 100, 50);
-    hsv.hue = 200; hsv.sat = 255; hsv.val = 255;
-    ws2812_set_breath(2, hsv, 100);
-    hsv.hue = 50;  hsv.sat = 10;  hsv.val = 255;
-    ws2812_set_fade(3, hsv, 100);
-    hsv.hue = 250; hsv.sat = 10;  hsv.val = 255;
-    ws2812_set_fade_in_out(4, hsv, 100);
+    // hsv.hue = 100; hsv.sat = 255; hsv.val = 255;
+    // ws2812_set_blink(1, hsv, 100, 50);
+    hsv.hue = 200; hsv.sat = 255; hsv.val = 100;
+    ws2812_set_breath(8, hsv, 100);
+    // hsv.hue = 50;  hsv.sat = 10;  hsv.val = 255;
+    // ws2812_set_fade_to(3, hsv, 100);
+    // hsv.hue = 250; hsv.sat = 10;  hsv.val = 255;
+    // ws2812_set_fade_in_out(4, hsv, 100);
 
     CH554WDTModeSelect(1); // 看门狗模式选择
 }
@@ -167,7 +175,7 @@ void main(void)
         if (systime_ms > 40000)
         {
             systime_ms = 0;
-            // if (!Ready) USBDeviceInit();
+            if (!Ready) drv_usb_init();
         }
 
         scheduler_tick(); // 任务调度

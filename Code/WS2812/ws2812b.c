@@ -125,11 +125,11 @@ void ws2812_set_delay(UINT8 idx, HSV_t hsv, UINT16 delay)
     rgb_set_delay(ws2812_leds[idx], hsv, delay);
 }
 
-/* 循环渐变：亮度来回循环 */
-void ws2812_set_fade(UINT8 idx, HSV_t hsv, UINT16 delay)
+/* 颜色渐变：从当前色过渡到目标色 */
+void ws2812_set_fade_to(UINT8 idx, HSV_t hsv, UINT16 delay)
 {
     if (idx >= WS2812_LED_COUNT || !ws2812_leds[idx]) return;
-    rgb_set_fade(ws2812_leds[idx], hsv, delay);
+    rgb_set_fade_to(ws2812_leds[idx], hsv, delay);
 }
 
 /* 单次渐入→渐出 */

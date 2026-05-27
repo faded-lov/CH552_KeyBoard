@@ -5,6 +5,7 @@
             "includePath": [
                 "e:\\Project\\WCH\\CH552\\CH552_KeyBoard\\Code",
                 "e:\\Project\\WCH\\CH552\\CH552_KeyBoard\\Code\\Public",
+                "e:\\Project\\WCH\\CH552\\CH552_KeyBoard\\Code\\USB_Device",
                 "e:\\Project\\WCH\\CH552\\CH552_KeyBoard\\Code\\Key",
                 "e:\\Project\\WCH\\CH552\\CH552_KeyBoard\\Code\\WS2812"
             ],
