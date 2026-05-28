@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "../Public/CH552.H"
+#include "hid_code.h"
 
 /* ======================= USB 字节序转换 ======================= */
 
@@ -43,7 +44,7 @@ extern UINT8 num_lock, caps_lock;
 
 #define DESC_DEVICE_SIZE    (18)
 #define DESC_CONFIG_SIZE    (34)       // 9 + 9 + 9 + 7
-#define DESC_REPORT_SIZE    (146)      // 65 (Key) + 25 (Consumer) + 56 (Dial)
+#define DESC_REPORT_SIZE    (90)       // 65 (Key) + 25 (Consumer)
 #define DESC_LANG_SIZE      (4)
 #define DESC_MANUF_SIZE     (10)
 #define DESC_PRODUCE_SIZE   (30)
@@ -68,5 +69,16 @@ void get_id_Serial(UINT8 *p);
 void drv_usb_init(void);
 void drv_usb_write_ep2(char *buf, unsigned char len);
 void usb_handler(void);
+
+/* ======================= HID 报告缓冲区 ======================= */
+/* HID 键盘报告 (8字节): [modifier, reserved, key0, key1, key2, key3, key4, key5] */
+extern UINT8 xdata HIDKey[8];
+/* HID 消费者报告 (2字节): 16 位 consumer usage value */
+extern UINT8 xdata HIDConsumer[2];
+
+void HIDValueHandle(void);
+void HIDValueHandleConsumer(void);
+void drv_send_consumer(UINT8 usage);
+void USBDeviceInit(void);
 
 #endif

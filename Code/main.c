@@ -11,6 +11,8 @@
 
 #include "main.h"
 
+#include "./Key/key.h"
+
 /* ======================= 任务调度表 ======================= */
 #define TASK_NUM (4) // 任务数量
 
@@ -34,9 +36,12 @@ static task_t tasks_list[TASK_NUM] = {
 
 /**
  * @brief 按键处理任务
+ * @note 每 10ms 扫描一次按键状态，状态变化时发送 HID 报告
  */
 static void task_key(void)
 {
+    key_scan();
+    key_send_report();
 }
 
 /**
@@ -139,6 +144,7 @@ void system_init(void)
 
     ws2812_init();
     rgb_srand(0x1234);
+    key_init();
 
     for (led_idx = 0; led_idx < WS2812_LED_COUNT; led_idx++)
     {

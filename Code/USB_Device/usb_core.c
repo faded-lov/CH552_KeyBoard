@@ -1,4 +1,5 @@
 #include "usb.h"
+#include "../Public/DEBUG.H"
 
 /* ======================= 端点缓冲区（固定地址） ======================= */
 
@@ -9,6 +10,60 @@ UINT8X ep2_buff[66] _at_(66);
 
 UINT8 SetupReq, SetupLen, Ready, Count, FLAG, UsbConfig;
 PUINT8 pDescr;
+
+/* ======================= HID 报告缓冲区 ======================= */
+
+UINT8 xdata HIDKey[8] = {0};
+UINT8 xdata HIDConsumer[2] = {0};
+
+/* ======================= HID 报告发送函数 ======================= */
+
+/* 静态 xdata 缓冲区，避免占用宝贵的 data 空间 */
+static UINT8 xdata _hid_buf[9];
+
+void USBDeviceInit(void)
+{
+    drv_usb_init();
+}
+
+void HIDValueHandle(void)
+{
+    _hid_buf[0] = 0x01;  // Report ID (keyboard)
+    _hid_buf[1] = HIDKey[0];  // modifier
+    _hid_buf[2] = HIDKey[1];  // reserved
+    _hid_buf[3] = HIDKey[2];  // key0
+    _hid_buf[4] = HIDKey[3];  // key1
+    _hid_buf[5] = HIDKey[4];  // key2
+    _hid_buf[6] = HIDKey[5];  // key3
+    _hid_buf[7] = HIDKey[6];  // key4
+    _hid_buf[8] = HIDKey[7];  // key5
+    drv_usb_write_ep2(_hid_buf, 9);
+}
+
+void HIDValueHandleConsumer(void)
+{
+    _hid_buf[0] = 0x02;  // Report ID (consumer)
+    _hid_buf[1] = HIDConsumer[0];  // consumer low byte
+    _hid_buf[2] = HIDConsumer[1];  // consumer high byte
+    drv_usb_write_ep2(_hid_buf, 3);
+}
+
+/**
+ * @brief 消费者报告发送辅助函数
+ * @param usage 消费者 Usage Code（低字节），高字节固定为 0
+ * @note 自动处理 Ready/USBDeviceInit，发送后清空 HIDConsumer
+ */
+void drv_send_consumer(UINT8 usage)
+{
+    HIDConsumer[0] = usage;
+    HIDConsumer[1] = 0;
+    if (Ready)
+        HIDValueHandleConsumer();
+    else
+        USBDeviceInit();
+    HIDConsumer[0] = 0;
+    HIDConsumer[1] = 0;
+}
 
 /* ======================= 键盘 LED 状态 ======================= */
 
@@ -61,13 +116,19 @@ void drv_usb_init(void)
 
 void drv_usb_write_ep2(char *buf, unsigned char len)
 {
+    UINT16 timeout = 0;
     while ((UEP2_CTRL & MASK_UEP_T_RES) == UEP_T_RES_ACK)
-        ;
+    {
+        if (++timeout > 30000)
+            break;
+        if ((timeout & 0xFF) == 0)
+            CH552WDTFeed(0);  // 防止超时等待期间看门狗复位
+    }
     len = (len > EP2_SIZE) ? EP2_SIZE : len;
-    memcpy(ep2_buff, buf, len);  // 加载上传数据
-    UEP2_T_LEN = len;            // 上传数据长度
+    memcpy(ep2_buff, buf, len);
+    UEP2_T_LEN = len;
     UEP2_CTRL = UEP2_CTRL & ~MASK_UEP_T_RES | UEP_T_RES_ACK;
-    // 有数据时上传数据并应答ACK
+    CH552WDTFeed(0);  // 发送后及时喂狗
 }
 
 /* ======================= USB 中断处理 ======================= */
@@ -171,13 +232,8 @@ void usb_handler(void) interrupt INT_NO_USB using 1
                                         break;
 
                                     case 0x22:  // 报表描述符
-                                        switch (UsbSetupBuf->wIndexL)
-                                        {
-                                            case 1:
-                                                pDescr = desc_report;
-                                                len = DESC_REPORT_SIZE;
-                                                break;
-                                        }
+                                        pDescr = desc_report;
+                                        len = DESC_REPORT_SIZE;
                                         break;
 
                                     default:
@@ -374,8 +430,9 @@ void usb_handler(void) interrupt INT_NO_USB using 1
     if (UIF_BUS_RST)  // USB总线复位
     {
         UEP0_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
-        UEP2_CTRL = bUEP_AUTO_TOG | UEP_T_RES_ACK;
+        UEP2_CTRL = bUEP_AUTO_TOG | UEP_T_RES_NAK | UEP_R_RES_ACK;
         USB_DEV_AD = 0x00;
+        Ready = 0;     // 清除就绪状态，等待重新枚举
         UIF_SUSPEND = 0;
         UIF_TRANSFER = 0;
         UIF_BUS_RST = 0;
