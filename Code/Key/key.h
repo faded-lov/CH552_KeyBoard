@@ -40,8 +40,8 @@ typedef enum {
  * @brief 按键类型定义
  */
 typedef enum {
-    KEY_TYPE_NORMAL = 0, // 普通按键
-    KEY_TYPE_MEDIA  = 1, // 多媒体键
+    KEY_TYPE_NORMAL = 1, // 普通按键
+    KEY_TYPE_MEDIA,      // 多媒体键
 } KeyType_t;
 
 /**
@@ -55,7 +55,7 @@ typedef enum {
 /* ======================= 按键状态结构体 ======================= */
 typedef struct {
     KeyType_t type;   // 当前按键类型
-    UINT8 keycode[2]; // 键码值
+    UINT8 keycode[2]; // 键码值 [0]: 组合键(normal)/无功能(media) [1]: 键值
 } KeyConfig_t;
 
 /**
@@ -93,8 +93,8 @@ sbit EC11_A = P3 ^ 1;
 /* ======================= 按键状态变量 ======================= */
 extern xdata Key_t keys[KEY_MAX_NUM];
 extern UINT8X key_pressed[KEY_MAX_NUM];     // 按键按下状态数组, 1:按下, 0:松开
-extern UINT8 key_state_changed;            // 普通键状态变化标志
-extern UINT8 media_state_changed;          // 媒体键状态变化标志
+extern UINT8I key_state_changed;            // 普通键状态变化标志 (idata)
+extern UINT8I media_state_changed;          // 媒体键状态变化标志 (idata)
 extern UINT8X ec11_rotated;                // EC11 旋转方向 (0=无, EC11_CW, EC11_CCW)
 
 /* ======================= 函数声明 ======================= */

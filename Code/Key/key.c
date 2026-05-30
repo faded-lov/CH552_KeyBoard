@@ -18,8 +18,8 @@
  * @note 索引 0-5: D1-D6 按键, 6: EC11_DOWN, 7: EC11_CW, 8: EC11_CCW
  */
 UINT8X key_pressed[KEY_MAX_NUM] = {0};
-UINT8 key_state_changed = 0;     // 普通键状态变化标志
-UINT8 media_state_changed = 0;   // 媒体键状态变化标志
+UINT8I key_state_changed = 0;     // 普通键状态变化标志 (idata, 避免占用 data 栈空间)
+UINT8I media_state_changed = 0;   // 媒体键状态变化标志 (idata, 避免占用 data 栈空间)
 UINT8X ec11_rotated = 0;         // EC11 旋转方向 (0=无, EC11_CW, EC11_CCW)
 
 /**

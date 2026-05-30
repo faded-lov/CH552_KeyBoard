@@ -32,12 +32,12 @@ extern UINT8X ep2_buff[66];
 
 /* ======================= USB 状态标志 ======================= */
 
-extern UINT8 SetupReq, SetupLen, Ready, Count, FLAG, UsbConfig;
+extern UINT8I SetupReq, SetupLen, Ready, Count, FLAG, UsbConfig;
 extern PUINT8 pDescr;
 
 /* ======================= 键盘 LED 状态 ======================= */
 
-extern UINT8 num_lock, caps_lock;
+extern UINT8I num_lock, caps_lock;
 
 /* ======================= 描述符大小常量 ======================= */
 /* 注：使用常量而非 sizeof 操作 extern 数组，避免 C51 编译器 warning C198 */

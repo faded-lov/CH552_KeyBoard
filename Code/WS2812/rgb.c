@@ -102,7 +102,7 @@ RGB_t* rgb_create(void)
         color_set(&rgb->from_color, 0, 0, 0);
         rgb->hsv.hue = 0;
         rgb->hsv.sat = 255;
-        rgb->hsv.val = 255;
+        rgb->hsv.val = 50;
         rgb->state = RGB_STATE_IDLE;
         rgb->brightness = 0;
         rgb->direction = DIR_UP;
@@ -199,20 +199,25 @@ void rgb_tick(RGB_t* rgb)
             break;
 
         case RGB_STATE_FADE_IN_OUT:
-            /* 单次渐入→渐出：亮度从 0→255→0，完成后切回 IDLE
+            /* 单次渐入→渐出：亮度从 0→目标亮度→0，完成后切回 IDLE
                当亮度=0 且方向为减暗(direction=DIR_DOWN)时结束 */
             step_brightness(rgb);
-            rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->brightness);
+            {
+                UINT8 scaled = (UINT8)((UINT16)rgb->brightness * rgb->hsv.val / 255);
+                rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, scaled);
+            }
             if (rgb->brightness == 0 && rgb->direction == DIR_DOWN) {
                 rgb->state = RGB_STATE_IDLE;
             }
             break;
 
         case RGB_STATE_BREATH:
-            /* 呼吸灯：与 FADE 相同逻辑，亮度在 0↔255 间循环，
-               不同在于语义上为"呼吸"（较慢的步进值） */
+            /* 呼吸灯：亮度在 0↔目标亮度 间循环 */
             step_brightness(rgb);
-            rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->brightness);
+            {
+                UINT8 scaled = (UINT8)((UINT16)rgb->brightness * rgb->hsv.val / 255);
+                rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, scaled);
+            }
             if (rgb->brightness == 0) {
                 rgb->direction = DIR_UP;
             }
@@ -225,7 +230,7 @@ void rgb_tick(RGB_t* rgb)
             if ((elapsed / rgb->color_step.r) & 1) {
                 rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, 0);
             } else {
-                rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, 255);
+                rgb->color_curr = hsv2rgb(rgb->hsv.hue, rgb->hsv.sat, rgb->hsv.val);
             }
             break;
 

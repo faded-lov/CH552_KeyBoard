@@ -12,6 +12,7 @@
 #include "main.h"
 
 #include "./Key/key.h"
+#include "./Config/cfg.h"
 
 /* ======================= 任务调度表 ======================= */
 #define TASK_NUM (4) // 任务数量
@@ -30,7 +31,7 @@ static task_t tasks_list[TASK_NUM] = {
     {task_key,       10,        1,          0},
     {task_rgb,       20,        1,          0},
     {task_wdg,       50,        1,          0},
-    {task_temp,      1000,      1,          0},
+    {task_temp,      1000,      0,          0},
 };
 // clang-format on
 
@@ -133,8 +134,8 @@ static void task_off(unsigned char id)
  */
 void system_init(void)
 {
-    UINT8 led_idx;
     HSV_t hsv;
+    UINT8X i;
 
     CfgFsys();     // CH552时钟选择24M配置
     mDelaymS(100); // 修改主频等待内部晶振稳定,必加
@@ -146,21 +147,51 @@ void system_init(void)
     rgb_srand(0x1234);
     key_init();
 
-    for (led_idx = 0; led_idx < WS2812_LED_COUNT; led_idx++)
+    // 从 Data Flash 加载配置（覆盖按键键值和 RGB 默认值）
+    if (cfg_load())
     {
-        // ws2812_set_color(led_idx, hsv2rgb((led_idx * 20) % 255, 255, 100));
-        // ws2812_set_rainbow(led_idx, led_idx * 20);
+        // Data Flash 有有效配置 → 应用保存的 RGB 灯效
+        HSV_t hsv_cfg;
+        hsv_cfg.hue = cfg_rgb_hue;
+        hsv_cfg.sat = cfg_rgb_sat;
+        hsv_cfg.val = cfg_rgb_brightness;
+
+        for (i = 0; i < WS2812_LED_COUNT; i++)
+        {
+            switch (cfg_rgb_mode)
+            {
+            case RGB_STATE_RAINBOW:
+                ws2812_set_rainbow(i, hsv_cfg, 10 * i);
+                break;
+            case RGB_STATE_BREATH:
+                ws2812_set_breath(i, hsv_cfg, 0);
+                break;
+            case RGB_STATE_FADE_TO:
+                ws2812_set_fade_to(i, hsv_cfg, 0);
+                break;
+            case RGB_STATE_FADE_IN_OUT:
+                ws2812_set_fade_in_out(i, hsv_cfg, 0);
+                break;
+            case RGB_STATE_BLINK:
+                ws2812_set_blink(i, hsv_cfg, 0, 20);
+                break;
+            default:
+                // IDLE 或 DELAY: 直接显示颜色
+                ws2812_set_color(i, hsv2rgb(hsv_cfg.hue, hsv_cfg.sat, cfg_rgb_brightness));
+                break;
+            }
+        }
+        
     }
-    hsv.hue = 0;   hsv.sat = 255; hsv.val = 100;
-    ws2812_set_rainbow(0, hsv, 10);
-    // hsv.hue = 100; hsv.sat = 255; hsv.val = 255;
-    // ws2812_set_blink(1, hsv, 100, 50);
-    hsv.hue = 200; hsv.sat = 255; hsv.val = 100;
-    ws2812_set_breath(8, hsv, 100);
-    // hsv.hue = 50;  hsv.sat = 10;  hsv.val = 255;
-    // ws2812_set_fade_to(3, hsv, 100);
-    // hsv.hue = 250; hsv.sat = 10;  hsv.val = 255;
-    // ws2812_set_fade_in_out(4, hsv, 100);
+    else
+    {
+        // Data Flash 无有效配置 → 使用编译期默认 RGB 效果
+        hsv.hue = 0;   hsv.sat = 255; hsv.val = 20;
+        for (i = 0; i < WS2812_LED_COUNT; i++)
+        {
+            ws2812_set_rainbow(i, hsv, 10 * i);
+        }
+    }
 
     CH554WDTModeSelect(1); // 看门狗模式选择
 }

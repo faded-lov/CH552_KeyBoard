@@ -15,7 +15,7 @@
 #define RGB_HEAP_SIZE  512
 
 static xdata UINT8 rgb_heap[RGB_HEAP_SIZE];
-static UINT8 heap_inited = 0;
+static UINT8I heap_inited = 0;
 
 /* 初始化 malloc 堆池（仅执行一次），为 rgb_create 提供内存 */
 static void rgb_heap_init(void)

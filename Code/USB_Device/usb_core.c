@@ -8,7 +8,7 @@ UINT8X ep2_buff[66] _at_(66);
 
 /* ======================= USB 全局标志 ======================= */
 
-UINT8 SetupReq, SetupLen, Ready, Count, FLAG, UsbConfig;
+UINT8I SetupReq, SetupLen, Ready, Count, FLAG, UsbConfig;
 PUINT8 pDescr;
 
 /* ======================= HID 报告缓冲区 ======================= */
@@ -67,7 +67,7 @@ void drv_send_consumer(UINT8 usage)
 
 /* ======================= 键盘 LED 状态 ======================= */
 
-UINT8 num_lock, caps_lock;
+UINT8I num_lock, caps_lock;
 
 /* ======================= USB 初始化 ======================= */
 

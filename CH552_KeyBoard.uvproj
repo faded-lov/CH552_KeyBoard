@@ -404,6 +404,16 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>Config</GroupName>
+          <Files>
+            <File>
+              <FileName>cfg.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Code\Config\cfg.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>WS2812</GroupName>
           <Files>
             <File>
